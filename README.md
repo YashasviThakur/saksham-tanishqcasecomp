@@ -2,7 +2,7 @@
 
 Aarav wants a ₹1,20,000 bike in 24 months. Pace shows him on day one that his savings will fall ₹9,622 short, and lets him try a fix before it is too late. The site stays orange while the goal is out of reach and turns green when it is covered.
 
-A concept for Groww by Team The Eclipse, for the PMx 2027 case competition (UDGAM, IIT Guwahati). Not affiliated with Groww.
+
 
 ![Aarav stands beside a bike he cannot ride yet. The page is orange and says: You can't ride 93% of a bike.](photos/1-home.png)
 
