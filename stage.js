@@ -5,7 +5,7 @@
   const LEFT = -21, WIDE = 109, HIGH = 72;                          // the picture's frame, in bike units
   const still = () => ({ x: 0, v: 0 });
   const M = {                                                       // what is moving right now
-    view: '', kind: '', inSavings: 0, moved: null, since: 0, paid: still(), to: 0, holdUntil: 0, wholeAt: null, failAt: null, bangs: 0,
+    view: '', kind: '', inSavings: 0, moved: null, since: 0, paid: still(), to: 0, holdUntil: 0, wholeAt: null, offAt: null, failAt: null, bangs: 0,
     mode: '', modeAt: 0, pose: null, from: null, beat: -1,
     speed: 0, ride: 0, spin: 0, lead: still(), body: still(), pitch: still(), wheelie: still(), sign: still(), signGone: 0, price: 0, priceTo: 0, bumpAt: 0, sat: false, gone: false,
     coins: [], puffs: [], petals: [], puffAt: 0,
@@ -40,7 +40,7 @@
     if (state.view === 'home' && why.getBoundingClientRect().top < 0) return;      // the story is off the screen
     const p = shown(), view = state.view, home = view === 'home', clock = calm ? 0 : now / 1000, box = stage.getBoundingClientRect(), chart = view === 'whatif' || view === 'mix';
     const kind = who().kind, fresh = M.view !== view || M.kind !== kind || (home && state.playAt !== M.playAt), bike = kind === 'bike', name = kind === 'camera' ? 'riya' : 'aarav';
-    if (fresh) { Object.assign(M, { view, kind, playAt: state.playAt, since: now, paid: still(), to: 0, holdUntil: 0, wholeAt: null, failAt: null, bangs: 0, beat: -1, coins: [], signGone: 0, price: 0, mode: '', pose: null, sat: false, gone: false, count: 0 }); }
+    if (fresh) { Object.assign(M, { view, kind, playAt: state.playAt, since: now, paid: still(), to: 0, holdUntil: 0, wholeAt: null, offAt: null, failAt: null, bangs: 0, beat: -1, coins: [], signGone: 0, price: 0, mode: '', pose: null, sat: false, gone: false, count: 0 }); }
     const age = (now - M.since) / 1000, u = Math.min(box.width / WIDE, (box.height - 6) / HIGH);
 
     /* time: 24 months go by in about six seconds */
@@ -62,7 +62,10 @@
     M.to = share;
     if (calm) M.paid.x = share; else if (now > M.holdUntil) spring(M.paid, share, home && state.playing ? 90 : 42, home && state.playing ? 15 : 11.5, dt);
     const k = clamp(M.paid.x), whole = !short && done && k > .992;
-    if (!whole) { M.wholeAt = null; M.sat = M.gone = false; } else if (M.wholeAt === null) { M.wholeAt = now; if (!calm && !chart) for (let i = 0; i < 54; i++) M.petals.push({ x: lerp(-60, 130, Math.random()), y: 86 + Math.random() * 70, vy: 13 + Math.random() * 13, s: Math.random() * TAU, r: .8 + Math.random() * .8, c: i % 3 }); }
+    if (!whole) {
+      if (M.sat && !calm) { M.offAt = now; if (M.signGone > 60) M.signGone = -130; }      // he gets off again; the next price board comes up ahead
+      M.wholeAt = null; M.sat = M.gone = false; if (M.offAt !== null && now - M.offAt > People.OFF.end * 1000) M.offAt = null;
+    } else if (M.wholeAt === null) { M.wholeAt = now; M.offAt = null; if (!calm && !chart) for (let i = 0; i < 54; i++) M.petals.push({ x: lerp(-60, 130, Math.random()), y: 86 + Math.random() * 70, vy: 13 + Math.random() * 13, s: Math.random() * TAU, r: .8 + Math.random() * .8, c: i % 3 }); }
     const t = whole ? calm ? 99 : (now - M.wholeAt) / 1000 : 0;
 
     /* mood: orange until the goal is covered, then green spreads out from the last thing paid for */
@@ -99,13 +102,13 @@
 
     /* who is doing what */
     if (home && done && short && !state.choice && !calm) { if (M.failAt === null && !M.coins.length && Math.abs(M.paid.v) < .03) M.failAt = now; } else if (!done || !short) M.failAt = null;
-    const mode = whole ? bike ? 'ride' : 'cheer' : age < .95 && !calm ? 'enter' : home && state.playing ? 'toss' : home && state.choice === 'keep' || state.decided === 'no' ? 'sad' : M.failAt !== null && !state.choice && home ? 'fail' : 'idle';
+    const mode = whole ? bike ? 'ride' : 'cheer' : M.offAt !== null ? 'off' : age < .95 && !calm ? 'enter' : home && state.playing ? 'toss' : home && state.choice === 'keep' || state.decided === 'no' ? 'sad' : M.failAt !== null && !state.choice && home ? 'fail' : 'idle';
     if (mode !== M.mode) { M.from = M.mode ? M.pose : null; M.mode = mode; M.modeAt = now; }
     const act = { enter: age, ride: t, cheer: t, fail: (now - M.failAt) / 1000 }[mode] ?? (now - M.modeAt) / 1000;
     let pose = calm && mode === 'ride' ? People.SEAT.slice() : People.act(calm && mode === 'cheer' ? 'idle' : mode, act, clock, { beat: (month / 3) % 1, speed: M.speed, mood: whole ? 1 : .3 });
     const blend = (now - M.modeAt) / 300; if (M.from && blend < 1) pose = People.mix(M.from, pose, smooth(blend));
     M.pose = pose;
-    const mounted = mode === 'ride' && t > T.mount + .5, engine = mode === 'ride' && !calm && t > T.start;
+    const mounted = mode === 'ride' && t > T.mount + .5 || mode === 'off' && act < lerp(People.OFF.slow, People.OFF.down, .45), engine = mode === 'ride' && !calm && t > T.start;
 
     /* weight: the body on its springs, a kick from every coin, the start and the road */
     if (mode === 'fail' && M.bangs < 2 && act > People.F.bang[M.bangs]) { M.bangs++; M.body.v -= 26; M.pitch.v += .9; for (let i = 0; i < 7; i++) puff(4, 9, -10 - i * 3, 3 + i * 2, 1.2 + i * .2, '60,34,24', 1100); }
@@ -115,7 +118,7 @@
     if (M.speed > .5 && now > M.bumpAt) { M.bumpAt = now + 500 + Math.random() * 1300; M.body.v -= 9 + Math.random() * 13; M.pitch.v += (Math.random() - .5) * .5; }
     spring(M.body, 0, 260, 9, dt); spring(M.pitch, wants * (1 - M.speed) * .05, 150, 9, dt); spring(M.wheelie, 0, 34, 5, dt); if (M.wheelie.x < 0) { M.wheelie.x = 0; if (M.wheelie.v < -.1) M.body.v -= 20; M.wheelie.v = 0; }
     spring(M.lead, wants * (1 - M.speed) * 13 + M.speed * Math.sin(clock * .45) * 3, 20, 8, dt);
-    const step = M.speed * dt * 118; M.ride += step * u; M.spin -= step / 11.6; M.signGone = wants ? M.signGone + step : M.signGone > 0 ? lerp(0, Math.min(M.signGone, 150), Math.pow(.01, dt)) : 0;
+    const step = M.speed * dt * 118; M.ride += step * u; M.spin -= step / 11.6; M.signGone = wants ? M.signGone + step : Math.abs(M.signGone) > .05 ? lerp(0, clamp(M.signGone, -150, 150), Math.pow(.01, dt)) : 0;
     const bx = X(38 + M.lead.x), size1 = u;
 
     /* wind behind the rider */
@@ -141,13 +144,13 @@
     const lively = { y: ground, u: size1, k, next: next ? Math.min(1, savings(next, next.months) / goal(next, next.months)) : 0, blink: calm ? .8 : .76 + .24 * Math.sin(clock * 4.5), slosh: Math.min(2.6, Math.abs(M.paid.v) * 5), wet: calm ? 0 : Math.abs(M.paid.v) * 9, clock, ghost: '#FFF3D0' };
     const holding = () => { People.far(g, pose, name); People.near(g, pose, name, clock, mounted ? .18 + M.speed * .82 : 0); };
     g.save(); g.translate(0, ground); g.scale(1, lerp(.4, 1, up)); g.translate(0, -ground); g.globalAlpha = clamp(up * 1.4);
-    if (bike) Bike.draw(g, { ...lively, x: bx, spin: M.spin, speed: M.speed, dy: clamp(M.body.x, -2.4, 2.4) + (engine ? Math.sin(now * .075) * .16 : 0), pitch: M.pitch.x, wheelie: M.wheelie.x, due: '#FFCB47', beam: engine ? part(t, T.start, T.start + .2) : 0, garland: whole ? part(t, .15, .75) : 0,
+    if (bike) Bike.draw(g, { ...lively, x: bx, spin: M.spin, speed: M.speed, dy: clamp(M.body.x, -2.4, 2.4) + (engine ? Math.sin(now * .075) * .16 : 0), pitch: M.pitch.x, wheelie: M.wheelie.x, due: '#FFCB47', beam: engine ? part(t, T.start, T.start + .2) : 0, garland: whole ? part(t, .15, .75) : mode === 'off' ? 1 - part(act, .1, .5) : 0,
       far: mounted ? () => People.far(g, pose, name) : null, near: mounted ? () => People.near(g, pose, name, clock, .18 + M.speed * .82) : null });
     else Goods.draw(g, { ...lively, x: X(38), kind, t: whole && !calm ? t : -1 });
     g.restore();
     M.at = bike ? [X(61.5), Y(11.6)] : [X(38), Y(22)];
     if (!mounted) {
-      g.save(); g.translate(X(0), ground); g.scale(u, -u); if (bike) People.carry(g, pose); holding();
+      g.save(); g.translate(X(mode === 'off' ? M.lead.x : 0), ground); g.scale(u, -u); if (bike) People.carry(g, pose); holding();
       if (mode === 'toss' && (month / 3) % 1 < .44 && !calm) { g.save(); g.translate(pose[People.HAND[0]] + 1, pose[People.HAND[1]] + 1.5); g.scale(1, -1); coin(g, 0, 0, 2.3, clock * 3); g.restore(); }
       g.restore();
     }

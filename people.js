@@ -55,6 +55,7 @@
     [1.6, SEAT],
   ];
   const T = { walk: .9, mount: 1.75, start: 3.13, go: 3.4 };          // seconds after the goal is met
+  const OFF = { slow: .45, down: 1.1, end: 1.75 };                     // seconds after it is not met any more
 
   const kick = (up) => but(SEAT, { [HAT]: 0, [HX]: up ? 21 : 23, [HY]: up ? 35 : 31.6, [SX]: 29.6, [SY]: up ? 50.5 : 47.5, [BHX]: 15, [BHY]: up ? 38 : 34, [FFX]: up ? 36 : 38, [FFY]: up ? 19 : 5, [BFX]: 19.5, [BFY]: 0, [MOOD]: up ? .3 : 0 });
   const FAIL = [[0, stand(SIDE, .5)], [.24, kick(true)], [.38, kick(false)], [.66, kick(true)], [.8, kick(false)], [1.12, stand(SIDE, -1)]];
@@ -68,6 +69,12 @@
     const sway = Math.sin(clock * 1.7), idle = (p, k = 1) => { p[SY] += Math.sin(clock * 2.1) * .35 * k; p[HX] += sway * .4 * k; p[SX] += sway * .6 * k; p[TILT] += Math.sin(clock * .9) * 3 * k; p[FHX] += sway * .5 * k; return p; };
     if (mode === 'enter') return t < .95 ? walk(-46, HOME, clamp(t / .95), 5, .3, 0) : idle(stand(HOME, .3), part(t, .95, 1.3));
     if (mode === 'toss') return sample(TOSS, o.beat);
+    if (mode === 'off') {                                             // slow down, swing the leg back over, walk away taking the helmet off
+      if (t < OFF.slow) return mix(SEAT, sample(MOUNT, .9), smooth(part(t, .22, OFF.slow)));
+      if (t < OFF.down) return sample(MOUNT, .9 * (1 - part(t, OFF.slow, OFF.down)));
+      const q = part(t, OFF.down, OFF.end), up = Math.sin(q * Math.PI), p = walk(SIDE, HOME, q, 3, 0, 0);
+      p[BHX] = lerp(p[BHX], p[SX] - .6, up); p[BHY] = lerp(p[BHY], 63, up); p[HAT] = q < .5 ? 1 : 0; return p;
+    }
     if (mode === 'sad') { const c = t % 6; return c > 3 && c < 4.75 ? jitter(sample(SCRATCH, c - 3), clock, part(c, 3.3, 3.4) * (1 - part(c, 4.3, 4.4))) : idle(stand(HOME, -1)); }
     if (mode === 'fail') {
       if (t < F.kick) return walk(HOME, SIDE, part(t, F.walk, F.kick), 4, .5, 0);
@@ -152,5 +159,5 @@
   }
   const carry = (g, p) => { if (p[HAT] < .5) helmet(g, p[BHX] - .8, p[BHY] - 4.5, -.15); };
 
-  window.People = { act, walk, mix, far, near, carry, T, F, HAND: [FHX, FHY], HAT, SEAT, HOME, stand };
+  window.People = { act, walk, mix, far, near, carry, T, F, OFF, HAND: [FHX, FHY], HAT, SEAT, HOME, stand };
 })();

@@ -83,6 +83,7 @@
 
   /* Plan: the goal is one sentence with blanks to fill in */
   .sentence { font-size: clamp(19px, 2vw, 26px); line-height: 1.9; max-width: 44em; }
+  .sentence + .row { margin-top: 14px; }
   .sentence input, .sentence select { font: 400 1.05em var(--serif); color: var(--amber); background: transparent; border: 0; border-bottom: 3px dashed var(--ink); border-radius: 0; text-align: center; padding: 0 4px; }
   .sentence input[type=number] { appearance: textfield; }
   .sentence input::-webkit-inner-spin-button { display: none; }
@@ -97,6 +98,7 @@
   .change s { opacity: .6; text-decoration-thickness: 2px; } .change span { color: var(--amber); display: inline-block; }
   .facts { display: flex; flex-wrap: wrap; gap: 12px 48px; align-items: flex-end; }
   .facts p { display: flex; flex-direction: column; max-width: 24em; }
+  .facts p:nth-child(3) { flex: 1 1 200px; }
   .facts b { font: 400 23px/1.3 var(--serif); }
   .facts .change b span { font: inherit; }
   .facts b span { font: 400 17px/1.35 var(--sans); }
@@ -141,7 +143,8 @@
     .sub, .kicker { font-size: 15px; }
     #stage { min-height: 250px; }
     .push { margin-left: 0; }
-    #fixes .row, #levers { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+    #fixes .row { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+    #levers, #stops { gap: 8px; } #levers b, #stops b { font-size: 15px; white-space: nowrap; }
     #events { grid-template-columns: 1fr 1fr; gap: 0 24px; }
     nav a.logo { font-size: 26px; padding: 2px 0; } nav a.logo img { width: 38px; height: auto; }
     .meter { min-width: 118px; } .meter b { font-size: 25px; } .dock[data-view=home] .row { gap: 14px 16px; }
@@ -152,13 +155,12 @@
     .pick b { font-size: 21px; }
 
   }
-  /* small screens: the button that matters comes before the details */
+  /* small screens: a lower picture, so the choices fit under it */
   @media (max-width: 720px), (max-height: 720px) {
-    #answers { order: 1; } #change { order: 2; } #history { order: 3; }
     #stage { min-height: 210px; margin-bottom: 40px; } .dock { gap: 10px; }
   }
-  @media (max-width: 720px) { [data-view=whatif] .push { order: -1; } [data-view=whatif] .pick.main { order: -1; } .wide { display: none; } .lead { font-size: 18px; } [data-view=mix] .quiet { order: 9; width: 100%; } #events .pick { min-height: 44px; } }
-  @media (max-width: 720px) and (max-height: 720px) { h1 { font-size: 28px; } .sub, .kicker { font-size: 14px; } #stage { min-height: 165px; margin-bottom: 34px; } }
+  @media (max-width: 720px) { [data-view=whatif] .push { order: -1; } #change .facts { align-items: flex-start; } .facts .change b { font-size: 21px; } .facts b { font-size: 19px; } .facts b span { font-size: 15px; } .lead { font-size: 18px; } [data-view=mix] .quiet { order: 9; width: 100%; } #events .pick { min-height: 44px; } }
+  @media (max-width: 720px) and (max-height: 720px) { h1 { font-size: 28px; } .sub, .kicker { font-size: 14px; } #stage { min-height: 165px; margin-bottom: 34px; } [data-view=whatif] .lead { display: none; } }
   @media (prefers-reduced-motion: reduce) { *, *::after { animation: none !important; transition: none !important; } .why h2, .how span, .method, circle { opacity: 1; transform: none; } }
 </style>
 </head>
@@ -204,7 +206,7 @@
     <div><p class="lead">Try one, or a few together.</p><div id="events" role="group" aria-label="What if"></div></div>
     <div class="row"><span class="meter" id="count2"></span>
       <div class="worlds" role="group" aria-label="How fast prices rise"><span>Prices rise</span><button type="button" class="pick" data-world="case"><b>5% a year</b></button><button type="button" class="pick" data-world="reality"><b>6.17%, as today</b></button></div>
-      <span class="row push"><a class="pick" id="suggest" href="#approve" hidden><small>Pace suggests</small><b></b></a><a class="pick main" href="#mix"><small>Next</small><b>Where the money sits →</b></a></span></div>
+      <span class="row push"><a class="pick" id="suggest" href="#approve" hidden><small>Pace suggests</small><b></b></a><a class="pick main" href="#mix"><small>Next</small><b>See the mix →</b></a></span></div>
   </div>
 
   <div class="dock" data-view="mix" hidden>

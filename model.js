@@ -4,8 +4,8 @@
   const WORLDS = { case: { inflation: 0.05, rate: 0.07 }, reality: { inflation: 0.0617, rate: 0.066 } };
 
   const SAVINGS_RATE = 0.03;        // the case brief's savings account
-  // shocks: any of 'job', 'inflation', 'cut', 'hike', 'raise'. glide: the most, in per cent, that has moved to savings (0 = left out of the sums)
-  const make = over => ({ ...BASE, shocks: [], ...over });
+  // shocks: any of 'job', 'inflation', 'cut', 'hike', 'raise'. moves: [month, per cent in savings from then on], for each move approved (none = left out of the sums)
+  const make = over => ({ ...BASE, shocks: [], moves: [], ...over });
   const has = (p, k) => p.shocks.includes(k);
 
   // Events start in a fixed month. A plan that ends before then gets them halfway through.
@@ -26,7 +26,7 @@
     let sip = has(p, 'raise') && n >= from(p, 13) ? p.sip * 1.2 : p.sip;
     const out = from(p, 13, 2);
     if (has(p, 'job') && n >= out && n < out + 2) sip = 0;
-    const safe = p.glide ? Math.min(p.glide, mix(p.months - n + 1).savings) / 100 : 0;
+    const safe = p.moves.reduce((share, [month, to]) => n > month ? to : share, 0) / 100;
     annual += (SAVINGS_RATE - annual) * safe;
     return balance * Math.pow(1 + annual, 1 / 12) + sip;
   }
@@ -63,9 +63,10 @@
   // The moments the mix changes: the start, then each time the months left cross into the next band.
   const stops = p => [p.months, 17, 9].filter((left, i) => !i || (left < p.months && mix(left).savings > mix(p.months).savings))
     .map(left => ({ left, month: p.months - left, share: mix(left).savings }));
-  // What a move to savings gives up in growth by the deadline.
-  const moveCost = (p, before, after) => savings({ ...p, glide: before }, p.months) - savings({ ...p, glide: after }, p.months);
+  // What a list of moves to savings gives up in growth by the deadline.
+  const moveCost = (p, moves) => savings({ ...p, moves: [] }, p.months) - savings({ ...p, moves }, p.months);
+  const allMoves = p => stops(p).map(s => [s.month, s.share]);
 
-  const api = { BASE, WORLDS, make, goal, savings, gap, needSip, needMonths, needPrice, from, mix, stops, moveCost };
+  const api = { BASE, WORLDS, make, goal, savings, gap, needSip, needMonths, needPrice, from, mix, stops, moveCost, allMoves };
   if (typeof module !== 'undefined') module.exports = api; else root.Pace = api;
 })(this);

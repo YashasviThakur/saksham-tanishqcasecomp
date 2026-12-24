@@ -91,16 +91,20 @@
 
     // signposts where something happened
 
-    const signs = []; for (const e of o.marks) {
-      H.seen[e.key] ??= now; g.font = "15px 'Yatra One', serif";
-      const w = g.measureText(e.text).width + 18, x = Math.max(X(e.month), left + w / 2), y = Y(at(H.S, (x - left) / (right - left) * n)), k = o.calm ? 1 : back(part(now - H.seen[e.key], 0, 420));
-      let up = 1; while (signs.some(s => s.up === up && Math.abs(s.x - x) < (s.w + w) / 2 + 12)) up++;      // a sign that would cover another goes a level higher
-      const top = y - 26 - up * 24;
-      line(g, [[x, y], [x, lerp(y, top, k)]], 3, '#3A1A0C');
-      signs.push({ e, up, w, x, top, k });
-    }
-    for (const { e, up, w, x, top, k } of signs) {              // boards after all the poles, so no pole crosses a word
-      g.save(); g.translate(x, top); g.rotate((up % 2 ? -.05 : .05) + Math.sin((now - H.seen[e.key]) * .012) * .16 * Math.exp(-(now - H.seen[e.key]) / 420)); g.scale(k, k);
+    for (const e of o.marks) H.seen[e.key] ??= now;
+    const size = narrow ? .8 : 1; g.font = "15px 'Yatra One', serif";
+    const place = marks => marks.reduce((signs, e) => {
+      const w = (g.measureText(e.text).width + 18) * size, x = Math.max(X(e.month), left + w / 2), y = Y(at(H.S, (x - left) / (right - left) * n)), k = o.calm ? 1 : back(part(now - H.seen[e.key], 0, 420));
+      const top = up => y - (26 + up * 24) * size, hits = up => signs.some(s => Math.abs(s.top - top(up)) < 23 * size && Math.abs(s.x - x) < (s.w + w) / 2 + 12 * size);
+      let up = 1; while (hits(up)) up++;                        // a sign that would cover another goes a level higher
+      return [...signs, { e, up, x, y, w, top: top(up), k }];
+    }, []);
+    let marks = [...o.marks].sort((a, b) => H.seen[a.key] - H.seen[b.key]), signs = place(marks);
+    while (marks.length > 1 && signs.some(s => s.top < o.box.top + 12)) signs = place(marks = marks.slice(1));      // no room under the text: the newest signs stay
+    for (const { x, y, top, k } of signs) line(g, [[x, y], [x, lerp(y, top, k)]], 3, '#3A1A0C');
+    for (const { e, up, x, top, k } of signs) {                 // boards after all the poles, so no pole crosses a word
+      const w = g.measureText(e.text).width + 18;
+      g.save(); g.translate(x, top); g.rotate((up % 2 ? -.05 : .05) + Math.sin((now - H.seen[e.key]) * .012) * .16 * Math.exp(-(now - H.seen[e.key]) / 420)); g.scale(k * size, k * size);
       fill(g, [[-w / 2, -10], [w / 2 - 2, -11], [w / 2 + 7, 0], [w / 2 - 1, 11], [-w / 2 + 1, 10]], '#FFF1D6'); g.fillStyle = '#5A1B06'; g.textAlign = 'center'; g.fillText(e.text, 1, 5); g.restore();
     }
     for (const k in H.seen) if (!o.marks.some(e => e.key === k)) delete H.seen[k];
